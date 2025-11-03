@@ -4,11 +4,7 @@ Database => Postgres (Database "LibraryMS) {
 Table: Books (id, title, author, categoryid, isbn, qty)
 Table: Category (id, title)
 Table: Users (id, name, email, mobile, password, role (1 - admin, 0-user))
-<<<<<<< HEAD
 Table: BookRecord (id, TxType (1 - boorow, 0 - return), borrowerId, bookId, boorowDate, BorrowReturnDate, adminId)
-=======
-Table: BookRecord (id, , borrowerId, bookId, boorowDate, actualreturndate, adminId)
->>>>>>> 72f30c6 (initial commit)
 }
 
 FlaskAPI => {
@@ -27,10 +23,6 @@ FlaskAPI => {
 }
 
 Axios => for making requests to falsk
-<<<<<<< HEAD
-=======
-
->>>>>>> 72f30c6 (initial commit)
 JWT => for authentication
 
 
