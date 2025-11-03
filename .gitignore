@@ -1,0 +1,24 @@
+# Node.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+npm-debug.log*
+
+# Python / Flask
+backend/__pycache__/
+backend/venv/
+*.pyc
+*.pyo
+*.pyd
+*.db
+*.sqlite3
+
+# Environment / Config
+.env
+*.log
+
+# IDEs and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

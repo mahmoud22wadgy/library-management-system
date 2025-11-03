@@ -1,0 +1,188 @@
+# Create backend structure
+mkdir -p backend/routes backend/utils
+touch backend/app.py backend/requirements.txt backend/models.py \
+      backend/routes/users.py backend/routes/books.py backend/routes/records.py \
+      backend/utils/jwt_utils.py
+
+# Create frontend structure
+mkdir -p frontend/pages frontend/components
+touch frontend/package.json
+
+# Create database structure
+mkdir -p database
+touch database/schema.sql
+
+# Confirm structure
+tree
+------------------------------------------------------------------------
+
+Database Machine:
+sudo apt install postgresql postgresql-contrib -y
+
+sudo -u postgres psql
+CREATE DATABASE libraryms;
+CREATE USER libuser WITH PASSWORD 'libpass';
+ALTER ROLE libuser SET client_encoding TO 'utf8';
+ALTER ROLE libuser SET default_transaction_isolation TO 'read committed';
+ALTER ROLE libuser SET timezone TO 'UTC';
+GRANT ALL PRIVILEGES ON DATABASE libraryms TO libuser;
+ALTER SCHEMA public OWNER TO libuser;
+GRANT ALL PRIVILEGES ON SCHEMA public TO libuser;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO libuser;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO libuser;
+
+THEN:
+
+\c libraryms;
+DROP SCHEMA IF EXISTS public CASCADE;
+CREATE SCHEMA public AUTHORIZATION libuser;
+GRANT ALL PRIVILEGES ON DATABASE libraryms TO libuser;
+GRANT ALL PRIVILEGES ON SCHEMA public TO libuser;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO libuser;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO libuser;
+
+
+psql -h 192.168.1.31 -U libuser -d libraryms 
+\c libraryms => connect
+\dt list tables
+\d+ users => show table structure
+
+
+INSERT INTO users (name, email, mobile, password, role)
+VALUES ('Joseph', 'joe@joe.com', '01000000000',
+        '$2b$12$rwWOQRBOEpLSjgpig.oP3e9FQccAsSfReS5UZPyKm3HS3RZaT3qly', 1);
+PASSWORD: admin123
+$2b$12$rwWOQRBOEpLSjgpig.oP3e9FQccAsSfReS5UZPyKm3HS3RZaT3qly
+
+
+sudo nano /etc/postgresql/16/main/postgresql.conf
+listen_addresses = '*'
+
+
+sudo nano /etc/postgresql/16/main/pg_hba.conf
+host    all             all             192.168.1.30/32            md5
+
+
+sudo systemctl restart postgresql
+
+
+From the Main Machine (to load database tables):
+install postgres client
+sudo apt install postgresql-client -y
+
+psql -h 192.168.1.31 -U libuser -d libraryms -a -f database/schema.sql
+
+
+---------------------------------------------------------------------
+FLASK
+sudo apt install python3.12-venv
+
+python3 -m venv venv
+source venv/bin/activate
+
+pip install flask flask-cors psycopg2-binary flask-jwt-extended bcrypt pytest pytest-cov
+
+pip freeze > requirements.txt
+
+
+
+# Make sure nginx is installed (nginx will act as proxy server that will forward traffic to FLASK)
+sudo apt install nginx -y
+
+add the following to /etc/nginx/sites-available/default
+make sure that you have symlink for sites-available in sites-enabled
+sudo ln -s /etc/nginx/sites-available/default /etc/nginx/sites-enabled/default
+
+
+location /flask/ {
+        rewrite ^/flask(/.*)$ $1 break;
+        proxy_pass http://127.0.0.1:5000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+Then
+sudo nginx -t
+sudo systemctl reload nginx
+
+
+curl -L --post301 -k -X POST http://192.168.1.28/flask/authenticate \
+  -H "Content-Type: application/json" \
+  -d '{"email":"joe@joe.com","password":"admin123"}'
+
+
+OR
+
+curl -k -X POST https://192.168.1.28/flask/authenticate   -H "Content-Type: application/json"   -d '{"email":"joe@joe.com","password":"admin123"}'
+
+save the returned token for later user
+TOKEN="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJmcmVzaCI6ZmFsc2UsImlhdCI6MTc2MjAyMzQyMCwianRpIjoiZmVkYzA5MTktZTBlNS00YmM3LThjZTctODRhNGJiYzIyNWZjIiwidHlwZSI6ImFjY2VzcyIsInN1YiI6IjEiLCJuYmYiOjE3NjIwMjM0MjAsImNzcmYiOiI5MjNhMWMzYi0zODAwLTRlYTAtODM1Yy1lMDQ0MWY0N2VhMmEiLCJleHAiOjE3NjIwMzQyMjAsInJvbGUiOjF9.1TcKTYzWwpZe9pGh8nH6GCJ-xP9wWln2kdLuoM9_JtM"
+
+--To Add User
+curl -k -X POST https://192.168.1.28/flask/addUser   -H "Authorization: Bearer $TOKEN"   -H "Content-Type: application/json"   -d '{"name":"user","email":"user@user.user","mobile":"01123456789","password":"12345","role":0}'
+
+curl -k -X POST https://192.168.1.28/flask/authenticate   -H "Content-Type: application/json"   -d '{"email":"user@user.user","password":"12345"}'
+
+
+--To Update User
+
+curl -k -X PUT https://192.168.1.28/flask/updateUser/3 \                                                                                                       
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"mobile":"01100000000", "role":0}'
+
+
+--To Delete User
+
+curl -k -X DELETE https://192.168.1.28/flask/deleteUser/3 \
+  -H "Authorization: Bearer $TOKEN"
+
+
+
+--To add Category
+curl -k -X POST https://192.168.1.28/flask/addBookCategory \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Science"}'
+
+
+--To add Book
+curl -k -X POST https://192.168.1.28/flask/addBook \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"A Brief History of Time","author":"Stephen Hawking","categoryid":1,"isbn":"9780553380163","qty":2}'
+
+
+--To update book
+curl -k -X PUT https://192.168.1.28/flask/updateBook/1 \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"qty":5,"isbn":"9780553380164"}'
+
+--To delete Book
+curl -k -X DELETE https://192.168.1.28/flask/deleteBook/1 \
+  -H "Authorization: Bearer $TOKEN"
+
+
+##########################################################################
+
+Node.js - Next - Axios
+
+curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash
+
+export NVM_DIR="$HOME/.nvm"
+. "$NVM_DIR/nvm.sh"
+. "$NVM_DIR/bash_completion"
+
+restart shell
+nvm install --lts
+
+
+inside clientside folder
+npm init -y
+npm install next react react-dom axios bootstrap
+
+
+
