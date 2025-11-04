@@ -599,17 +599,70 @@
 				},
 				{
 					"name": "Get Active Borrowers For Book",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
 					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
 						"method": "GET",
-						"header": []
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseURL}}/flask/getActiveBorrowers/2",
+							"host": [
+								"{{baseURL}}"
+							],
+							"path": [
+								"flask",
+								"getActiveBorrowers",
+								"2"
+							]
+						}
 					},
 					"response": []
 				},
 				{
 					"name": "Get My Borrowings",
 					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{USER_TOKEN}}",
+									"type": "string"
+								}
+							]
+						},
 						"method": "GET",
-						"header": []
+						"header": [],
+						"url": {
+							"raw": "{{baseURL}}/flask/getMyBorrowings",
+							"host": [
+								"{{baseURL}}"
+							],
+							"path": [
+								"flask",
+								"getMyBorrowings"
+							]
+						}
 					},
 					"response": []
 				}
